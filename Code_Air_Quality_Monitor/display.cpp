@@ -2,6 +2,7 @@
 #include "config.h"
 #include "espnow.h"
 #include "weather.h"
+#include "bus.h"
 #include <TFT_eSPI.h>
 #include <math.h>  
 #include "utils.h"
@@ -107,6 +108,8 @@ void drawWifiSymbol(int cx, int cy, bool connected) {
     tft.drawArc(cx, cy+12, 11, 9,  45, 135, col, COLOR_BG);
     tft.drawArc(cx, cy+12, 16, 14, 45, 135, col, COLOR_BG);
 }
+
+
 
 
 // ==========================================
@@ -235,8 +238,8 @@ void updateSensorKacheln(const SensorDaten &daten) {
 
         if (k != 3) {
             kachel.setTextDatum(TC_DATUM); kachel.setTextColor(COLOR_TEXT_MUTED);
-            kachel.drawString(titelName,    kachel_w/2, 6,  2);
-            kachel.drawString(titelEinheit, kachel_w/2, 20, 1);
+            kachel.drawString(titelName,    kachel_w/2, 6,  2);   // Font 3 gibt es in TFT_eSPI nicht -> Font 2
+            kachel.drawString(titelEinheit, kachel_w/2, 24, 1);
             kachel.setTextDatum(MC_DATUM); kachel.setTextColor(farbe);
             kachel.drawString(wert, kachel_w/2, kachel_h/2-2, 4);
         } 
@@ -353,12 +356,79 @@ void updateInfoKachel(const SensorDaten &daten, const OutdoorDaten &outdoor_date
     infoKachel.deleteSprite();
 }
 
+// === BUS-KACHEL (unten rechts) ===
+static void zeichneBusKachel(int x, int y, int w, int h) {
+    infoKachel.createSprite(w, h);
+    infoKachel.fillSprite(COLOR_BG);
+    infoKachel.fillRoundRect(3, 3, w - 6, h - 6, 8, COLOR_CARD);
+
+    infoKachel.setTextDatum(TC_DATUM);
+    infoKachel.setTextColor(COLOR_TEXT_MUTED);
+    infoKachel.drawString(BUS_HALTESTELLE_NAME, w / 2, 8, 2);
+
+    time_t jetzt = time(nullptr);
+    int y0 = 32;
+    int dy = (h - y0 - 6) / BUS_MAX_ROWS;
+    if (dy < 16) dy = 16;
+    int zeile = 0;
+
+    if (busGueltig) {
+        for (int i = 0; i < busAnzahl && zeile < BUS_MAX_ROWS; i++) {
+            const BusAbfahrt &b = busAbfahrten[i];
+            if (jetzt > 1000000000 && b.istZeit < jetzt - 60) continue;   // schon abgefahren
+
+            uint16_t farbe;
+            if (b.entfaellt)                                        farbe = C_RED;
+            else if (!b.echtzeit)                                   farbe = TFT_WHITE;
+            else if (b.verspaetungMin >= BUS_VERSPAETUNG_SCHWELLE_MIN) farbe = C_RED;
+            else                                                    farbe = C_GREEN;
+
+            struct tm t;
+            localtime_r(&b.istZeit, &t);
+            char txt[24];
+            if (b.entfaellt)
+                snprintf(txt, sizeof(txt), "entfaellt");
+            else
+                snprintf(txt, sizeof(txt), "%02d:%02d", t.tm_hour, t.tm_min);   // Farbe zeigt die Verspaetung
+
+            int ry = y0 + zeile * dy;
+            infoKachel.setTextColor(TFT_WHITE);
+            infoKachel.setTextDatum(TL_DATUM);
+            infoKachel.drawString(b.linie, 10, ry, 2);
+
+            // Ziel in fester Spalte neben der Linie, so lange gekuerzt bis es vor die Uhrzeit passt
+            int xZiel = 10 + infoKachel.textWidth("888", 2) + 6;
+            int xZeit = w - 10 - infoKachel.textWidth(txt, 2);
+            int platz = xZeit - 6 - xZiel;
+            String z = b.ziel;
+            while (z.length() > 0 && infoKachel.textWidth(z, 2) > platz) z.remove(z.length() - 1);
+            infoKachel.setTextColor(COLOR_TEXT_MUTED);
+            infoKachel.drawString(z, xZiel, ry, 2);
+
+            infoKachel.setTextColor(farbe);
+            infoKachel.setTextDatum(TR_DATUM);
+            infoKachel.drawString(txt, w - 10, ry, 2);
+            zeile++;
+        }
+    }
+
+    if (zeile == 0) {
+        infoKachel.setTextColor(COLOR_TEXT_MUTED);
+        infoKachel.setTextDatum(MC_DATUM);
+        infoKachel.drawString(busGueltig ? "keine Busse" : "keine Daten", w / 2, h / 2 + 8, 2);
+    }
+
+    infoKachel.pushSprite(x, y);
+    infoKachel.deleteSprite();
+}
+
 // === UNTERER BEREICH ===
 void updateUntererBereich(const SensorDaten &daten) {
     int wetter_w = (tft_w * 2) / 3;
     int info_w   = tft_w - wetter_w;
 
     updateWetter();  
+    updateBus();
 
     // =========================================================
     // VERBUNDENE WETTER-KACHEL: JETZT + VORHERSAGE
@@ -403,333 +473,88 @@ void updateUntererBereich(const SensorDaten &daten) {
         graph24h.drawString("T: " + String(wetterTagMin, 0), aktuell_w * 3 / 4, 102, 1);
     }
 
+
     // --- Bereich VORHERSAGE ---
     graph24h.setTextDatum(TC_DATUM);
     graph24h.setTextColor(COLOR_TEXT_MUTED);
-    graph24h.drawString(
-        "Vorhersage",
-        prognose_x + prognose_w / 2,
-        10,
-        2
-    );
+    graph24h.drawString("Vorhersage", prognose_x + prognose_w / 2, 10, 2);
 
-    if (wetterAktuell.gueltig)
-    {
-        // =====================================================
-        // WETTERAUSWAHL
-        // =====================================================
-
-        int wetterIndex[4];
-        int spalten = 0;
-
-
-        // =====================================================
-        // GIBT ES IN DEN NÄCHSTEN 12 STUNDEN REGEN?
-        // =====================================================
-
-        bool regenVorhanden = false;
-
-        for (int i = 0;
-            i < WEATHER_HOURLY_LEN;
-            i++)
-        {
-            if (wetterStunden[i].regen > 0.0f)
-            {
-                regenVorhanden = true;
-                break;
-            }
-        }
-
-
-        // =====================================================
-        // KEIN REGEN
-        // =====================================================
-
-        if (!regenVorhanden)
-        {
-            // Immer 4 übersichtliche Punkte
-            wetterIndex[0] = 0;
-            wetterIndex[1] = 3;
-            wetterIndex[2] = 6;
-            wetterIndex[3] = 9;
-
-            spalten = 4;
-        }
-
-
-        // =====================================================
-        // REGEN VORHANDEN
-        // =====================================================
-
-        else
-        {
-            // Nächste Stunde IMMER anzeigen
-            wetterIndex[spalten++] = 0;
-
-
-            // -------------------------------------------------
-            // Die 3 stärksten Regenstunden suchen
-            // -------------------------------------------------
-
-            int beste[3] = {-1, -1, -1};
-
-            float besterRegen[3] = {
-                -1.0f,
-                -1.0f,
-                -1.0f
-            };
-
-
-            for (int i = 1;
-                i < WEATHER_HOURLY_LEN;
-                i++)
-            {
-                float regen =
-                    wetterStunden[i].regen;
-
-                if (regen <= 0.0f)
-                    continue;
-
-
-                for (int j = 0; j < 3; j++)
-                {
-                    if (regen > besterRegen[j])
-                    {
-                        for (int k = 2; k > j; k--)
-                        {
-                            besterRegen[k] =
-                                besterRegen[k - 1];
-
-                            beste[k] =
-                                beste[k - 1];
-                        }
-
-                        besterRegen[j] = regen;
-                        beste[j] = i;
-
-                        break;
-                    }
-                }
-            }
-
-
-            // -------------------------------------------------
-            // Regenstunden chronologisch hinzufügen
-            // -------------------------------------------------
-
-            for (int i = 1;
-                i < WEATHER_HOURLY_LEN;
-                i++)
-            {
-                for (int j = 0; j < 3; j++)
-                {
-                    if (beste[j] == i)
-                    {
-                        wetterIndex[spalten++] = i;
-                        break;
-                    }
-                }
-
-                if (spalten >= 4)
-                    break;
-            }
-
-
-            // -------------------------------------------------
-            // Falls weniger als 4 Anzeigen vorhanden sind:
-            // mit trockenen Stunden auffüllen
-            // -------------------------------------------------
-
-            int auffuellStunden[] = {
-                3, 6, 9
-            };
-
-
-            for (int a = 0;
-                a < 3 && spalten < 4;
-                a++)
-            {
-                int kandidat =
-                    auffuellStunden[a];
-
-
-                if (kandidat >= WEATHER_HOURLY_LEN)
-                    continue;
-
-
-                bool vorhanden = false;
-
-                for (int j = 0;
-                    j < spalten;
-                    j++)
-                {
-                    if (wetterIndex[j] == kandidat)
-                    {
-                        vorhanden = true;
-                        break;
-                    }
-                }
-
-
-                if (!vorhanden)
-                {
-                    wetterIndex[spalten++] =
-                        kandidat;
-                }
-            }
-
-
-            // -------------------------------------------------
-            // Chronologisch sortieren
-            // -------------------------------------------------
-
-            for (int i = 0; i < spalten - 1; i++)
-            {
-                for (int j = i + 1;
-                    j < spalten;
-                    j++)
-                {
-                    if (wetterIndex[j] <
-                        wetterIndex[i])
-                    {
-                        int temp =
-                            wetterIndex[i];
-
-                        wetterIndex[i] =
-                            wetterIndex[j];
-
-                        wetterIndex[j] =
-                            temp;
-                    }
-                }
-            }
-        }
-
-
-        // =====================================================
-        // SPALTENBREITE
-        // =====================================================
-
-        int spaltenBreite =
-            (prognose_w - 20) / spalten;
-
+    if (wetterAktuell.gueltig) {
+        int spalten = (WEATHER_HOURLY_LEN + 2) / 3;
+        int spaltenBreite = (prognose_w - 20) / spalten;
+        
+        // Y-Positionen etwas angepasst, damit Platz für den neuen Text ist
         int yStunde = 32;
         int yTemp   = 52;
-        int yRegen  = 72;
-        int yWetter = 92;
-
-
-        // =====================================================
-        // VORHERSAGE ZEICHNEN
-        // =====================================================
+        int yRegen  = 72; 
+        int yWetter = 92; 
 
         graph24h.setTextDatum(TC_DATUM);
 
-        for (int i = 0;
-            i < spalten;
-            i++)
-        {
-            // WICHTIG:
-            // Hier NICHT mehr i * 3 verwenden!
-            int index = wetterIndex[i];
+        for (int i = 0; i < spalten; i++)
+{
+    int wetterIndex = i * 3;
 
+    int x = prognose_x + 10
+          + spaltenBreite * i
+          + spaltenBreite / 2;
 
-            int x =
-                prognose_x +
-                10 +
-                spaltenBreite * i +
-                spaltenBreite / 2;
+    uint16_t farbe = wetterFarbeFuerCode(
+        wetterStunden[wetterIndex].weathercode,
+        C_GREEN,
+        C_YELLOW,
+        C_RED,
+        C_CYAN
+    );
 
+    // Uhrzeit
+    String stundeStr =
+        String(wetterStunden[wetterIndex].stunde);
 
-            uint16_t farbe =
-                wetterFarbeFuerCode(
-                    wetterStunden[index].weathercode,
-                    C_GREEN,
-                    C_YELLOW,
-                    C_RED,
-                    C_CYAN
-                );
+    if (wetterStunden[wetterIndex].stunde < 10)
+        stundeStr = "0" + stundeStr;
 
+    graph24h.setTextColor(COLOR_TEXT_MUTED);
+    graph24h.drawString(
+        stundeStr + ":00",
+        x,
+        yStunde,
+        1
+    );
 
-            // Uhrzeit
-            String stundeStr =
-                String(
-                    wetterStunden[index].stunde
-                );
+    // Temperatur
+    graph24h.setTextColor(TFT_WHITE);
+    graph24h.drawString(
+        String(wetterStunden[wetterIndex].temp, 0) + "°",
+        x,
+        yTemp,
+        2
+    );
 
-            if (wetterStunden[index].stunde < 10)
-                stundeStr = "0" + stundeStr;
+    // Regen
+    graph24h.setTextColor(C_CYAN);
+    graph24h.drawString(
+        String(wetterStunden[wetterIndex].regen, 1) + "mm",
+        x,
+        yRegen,
+        1
+    );
 
-            graph24h.setTextColor(
-                COLOR_TEXT_MUTED
-            );
-
-            graph24h.drawString(
-                stundeStr + ":00",
-                x,
-                yStunde,
-                1
-            );
-
-
-            // Temperatur
-            graph24h.setTextColor(
-                TFT_WHITE
-            );
-
-            graph24h.drawString(
-                String(
-                    wetterStunden[index].temp,
-                    0
-                ) + "°",
-                x,
-                yTemp,
-                2
-            );
-
-
-            // Regen
-            graph24h.setTextColor(
-                C_CYAN
-            );
-
-            graph24h.drawString(
-                String(
-                    wetterStunden[index].regen,
-                    1
-                ) + "mm",
-                x,
-                yRegen,
-                1
-            );
-
-
-            // Wetter
-            graph24h.setTextColor(
-                farbe
-            );
-
-            graph24h.drawString(
-                wetterSymbolText(
-                    wetterStunden[index].weathercode
-                ),
-                x,
-                yWetter,
-                1
-            );
-        }
-    }
-    else
-    {
+    // Wetter
+    graph24h.setTextColor(farbe);
+    graph24h.drawString(
+        wetterSymbolText(
+            wetterStunden[wetterIndex].weathercode
+        ),
+        x,
+        yWetter,
+        1
+    );
+}
+    } else {
         graph24h.setTextDatum(MC_DATUM);
         graph24h.setTextColor(COLOR_TEXT_MUTED);
-
-        graph24h.drawString(
-            "Keine Daten",
-            prognose_x + prognose_w / 2,
-            bottom_h / 2,
-            2
-        );
+        graph24h.drawString("Keine Daten", prognose_x + prognose_w / 2, bottom_h / 2, 2);
     }
 
     graph24h.pushSprite(0, bottom_y);
@@ -739,6 +564,11 @@ void updateUntererBereich(const SensorDaten &daten) {
     // INNENKLIMA / INFO 
     // =========================================================
     int info_x = wetter_w;
+
+    if (BUS_KACHEL_AKTIV) {
+        zeichneBusKachel(info_x, bottom_y, info_w, bottom_h);
+        return;
+    }
 
     float dp     = calcDewPoint(daten.tempSht, daten.humSht);
     float absIn  = calcAbsHumidity(daten.tempSht, daten.humSht);

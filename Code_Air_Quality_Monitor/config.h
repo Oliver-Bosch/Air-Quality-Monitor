@@ -58,8 +58,9 @@
 // =====================
 // Graphs (Scaling for min & max)
 // =====================
+
 #define GRAPH_CO2_MIN      400
-#define GRAPH_CO2_MAX      2000
+#define GRAPH_CO2_MAX      4000
 
 #define GRAPH_RH_MIN       20
 #define GRAPH_RH_MAX       80
@@ -68,7 +69,13 @@
 #define GRAPH_TEMP_MAX     40
 
 #define GRAPH_PM_MIN       0
-#define GRAPH_PM_MAX       50
+#define GRAPH_PM_MAX       100
 
 #define GRAPH_TVOC_MIN     0
 #define GRAPH_TVOC_MAX     1000
+
+// =====================
+// Bus Station Settings
+// =====================
+
+#define BUS_STOP_ID        "de-AVV-Aachen_de:05334:1089:1:1"

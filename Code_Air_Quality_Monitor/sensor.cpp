@@ -121,14 +121,14 @@ bool leseSensoren(SensorDaten &daten) {
         scd4x.readMeasurement(daten.co2, daten.tempScd, daten.humScd);
     }
 
-    Serial.println("==========Messwerte=============");
-    Serial.print("Lux: ");    Serial.println(daten.lux);
-    Serial.print("PM1.0: ");  Serial.println(daten.pm10);
-    Serial.print("PM2.5: ");  Serial.println(daten.pm25);
-    Serial.print("PM10: ");   Serial.println(daten.pm100);
-    Serial.print("CO2: ");    Serial.println(daten.co2);
-    Serial.print("Temp: ");   Serial.print(daten.tempSht); Serial.print(" | "); Serial.println(daten.tempScd);
-    Serial.print("RH: ");     Serial.print(daten.humSht); Serial.print(" | "); Serial.println(daten.humScd);
+    //Serial.println("==========Messwerte=============");
+    //Serial.print("Lux: ");    Serial.println(daten.lux);
+    //Serial.print("PM1.0: ");  Serial.println(daten.pm10);
+    //Serial.print("PM2.5: ");  Serial.println(daten.pm25);
+    //Serial.print("PM10: ");   Serial.println(daten.pm100);
+    //Serial.print("CO2: ");    Serial.println(daten.co2);
+    //Serial.print("Temp: ");   Serial.print(daten.tempSht); Serial.print(" | "); Serial.println(daten.tempScd);
+    //Serial.print("RH: ");     Serial.print(daten.humSht); Serial.print(" | "); Serial.println(daten.humScd);
 
 
     return true; // immer true → Display updated immer
