@@ -11,9 +11,10 @@ This is a guide to build your own Air-Quality-Monitor (**AQM**). The AQM measure
 - [Parts](#parts)
 - [Assembly](#assembly)
 - [Installation](#installation)
+- [Home Assistant](#home-assistant)
 - [Settings](#settings)
 - [Price](#price)
-- [Notes](#notes)
+
 
 # Parts
 
@@ -36,7 +37,17 @@ After wiring up all components you just need to download the Code and flash it t
 # Settings
 
 All different settings can be changed in the "config.h" file. 
+In the this file you can change the scaling of the mini graphs, differenent threshold values, location for the weather forcast and Settings for the realtime bus information & MQTT settings.
 
+# Home Assistant  
+
+The AQM can send CO2, relative humidity, temperature, particulate matter and brightness via MQTT to Home Assistant. 
+Add the IP adresse of the HA server into the config under MQTT_SERVER and add a user with its login information. 
+
+# Bus Live Depatures
+
+In the lower right corner you can either choose between some further calculated air indicies or the live depatures including cancelations and delays. In the config file you have to change BUS_STOP_ID to your desired stop. You can change other properties like directions can be changed in the bus.h file.
+When the display is off the AQM does not send any requests to the 
 
 # Price
 
@@ -56,6 +67,4 @@ All different settings can be changed in the "config.h" file.
 
 <div align="left">
 
-# Notes
 
-Future Home Assistant integration is planned. 
