@@ -79,3 +79,13 @@
 // =====================
 
 #define BUS_STOP_ID        "de-AVV-Aachen_de:05334:1089:1:1"
+#define BUS_KONTAKT        "boscholiver249@gmail.com"
+
+// =====================
+// Home Assisstant over MQTT
+// =====================
+
+#define MQTT_SERVER "192.168.0.126"
+#define MQTT_PORT   1883
+#define MQTT_USER   "esp_AQM"
+#define MQTT_PASS   "123Test321"

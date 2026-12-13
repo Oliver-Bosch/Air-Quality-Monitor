@@ -11,6 +11,7 @@
 #include "espnow.h"
 #include "utils.h"
 #include "weather.h"
+#include "bus.h"
 
 // Zeitzone: Mitteleuropa mit automatischer Sommer-/Winterzeit
 // (Sommerzeit: letzter Sonntag im Maerz bis letzter Sonntag im Oktober)
@@ -264,6 +265,10 @@ void loop() {
             TFT_BL_PIN,
             istDunkel ? HIGH : LOW
         );
+
+
+        // Bus-Abfragen nur, wenn das Display beleuchtet ist
+        busAktivSetzen(!istDunkel);
 
 
         if (istDunkel) {

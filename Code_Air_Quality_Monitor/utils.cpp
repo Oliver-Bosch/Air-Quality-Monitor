@@ -1,20 +1,6 @@
 #include "utils.h"
-#include "daten.h"
-#include "display.h"
 #include "config.h"
-#include "espnow.h"
-#include "wifi_data.h"
-#include "sensor.h"
-
-#include <Arduino.h>
-#include <TFT_eSPI.h>
-#include <math.h>  
-#include <WiFi.h>
-#include <esp_now.h>
-#include <Wire.h>
-#include <WiFiUdp.h>
-#include <NTPClient.h>
-
+#include <math.h>
 
 // ==========================================
 // MATHEMATIK & ARRAY HILFSFUNKTIONEN
@@ -31,23 +17,19 @@ float mapFloat(float x, float in_min, float in_max, float out_min, float out_max
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
 
-float calcPressureAMSL(float pressure, float temperature, float altitude){
+float calcPressureAMSL(float pressure, float temperature, float altitude) {
     return pressure / pow(1.0f - (0.0065f * altitude) / (temperature + 273.15f + 0.0065f * altitude), 5.257f);
 }
 
-
-
 // ==========================================
-// Air Quality Calculation
+// AIR QUALITY CALCULATION
 // ==========================================
 
-// Absolute Luftfeuchte in g/m³ (Magnus-Näherung)
 float calcAbsHumidity(float tempC, float relHum) {
     return (6.112f * exp((17.67f * tempC) / (tempC + 243.5f)) * relHum * 2.1674f)
            / (273.15f + tempC);
 }
 
-// Taupunkt in °C (Magnus-Formel)
 float calcDewPoint(float tempC, float relHum) {
     if (relHum <= 0.0f) relHum = 0.01f;
     float a = 17.67f, b = 243.5f;
@@ -55,7 +37,6 @@ float calcDewPoint(float tempC, float relHum) {
     return (b * gamma) / (a - gamma);
 }
 
-// Heat Index in °C (Steadman/Rothfusz, gültig ab ~27°C / RH>40%)
 float heatIndex(float tempC, float rh) {
     if (tempC < 27.0f || rh < 40.0f) return tempC;
     float T = tempC * 9.0f / 5.0f + 32.0f;
@@ -71,8 +52,6 @@ float heatIndex(float tempC, float rh) {
     return (HI - 32.0f) * 5.0f / 9.0f;
 }
 
-// [NEU] Luftqualitätsindex 0–5 aus CO2 + TVOC
-// 0=Sehr gut, 1=Gut, 2=Mäßig, 3=Schlecht, 4=Sehr schlecht, 5=Gefährlich
 int luftqualitaetsIndex(float co2, float tvoc) {
     int co2Stufe = 0;
     if      (co2 >= 2000) co2Stufe = 5;
@@ -91,19 +70,16 @@ int luftqualitaetsIndex(float co2, float tvoc) {
     return max(co2Stufe, tvocStufe);
 }
 
-// [NEU] Lüftungsempfehlung:
-// 0=Nicht nötig (grün), 1=Empfohlen (gelb), 2=Dringend (rot)
 int lueEmpfehlung(float co2, float tvoc, float innenAbs, float aussenAbs) {
     int aqi = luftqualitaetsIndex(co2, tvoc);
     bool aussenBesser = (aussenAbs < innenAbs * 0.95f) || (innenAbs > 12.0f);
-    if (aqi >= 3) return 2; 
+    if (aqi >= 3) return 2;
     if (aqi >= 1) return aussenBesser ? 1 : 0;
     return 0;
 }
 
-
 // ==========================================
-// Hardware
+// HARDWARE
 // ==========================================
 
 void updateLEDs(const SensorDaten &daten) {
@@ -121,4 +97,3 @@ void updateLEDs(const SensorDaten &daten) {
     }
     digitalWrite(RH_LED, daten.humSht >= RH_th_critical ? HIGH : LOW);
 }
-

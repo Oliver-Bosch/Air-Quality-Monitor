@@ -4,7 +4,7 @@
 
 // ---- Einstellungen (koennen in config.h VOR dem Include ueberschrieben werden) ----
 #ifndef BUS_STOP_ID
-#define BUS_STOP_ID "HIER_STOP_ID_EINTRAGEN"   // per Geocode-URL ermitteln (siehe Anleitung)
+#define BUS_STOP_ID "de-AVV-Aachen_de:05334:1089:1:1"
 #endif
 #ifndef BUS_HALTESTELLE_NAME
 #define BUS_HALTESTELLE_NAME "Jupp-Mueller-Str."
@@ -21,15 +21,15 @@
 #ifndef BUS_MAX_ROWS
 #define BUS_MAX_ROWS 4                         // wie viele Busse angezeigt werden
 #endif
-#define BUS_SPEICHER_ROWS (BUS_MAX_ROWS + 1)   // einer mehr gespeichert, damit nach einer Abfahrt wieder BUS_MAX_ROWS sichtbar sind
+#define BUS_SPEICHER_ROWS (BUS_MAX_ROWS + 1)   // 1 Pufferzeile fuer nahtloses Nachruecken
 #ifndef BUS_INTERVALL_S
-#define BUS_INTERVALL_S 120                    // Sekunden zwischen zwei Abrufen (schont den Transitous-Server)
+#define BUS_INTERVALL_S 90                     // Sekunden zwischen zwei Abrufen
 #endif
 #ifndef BUS_KONTAKT
-#define BUS_KONTAKT "KONTAKT_EINTRAGEN"        // Transitous verlangt Kontakt im User-Agent, z.B. "mailto:name@example.de"
+#define BUS_KONTAKT "boscholiver249@gmail.com" // Kontakt im User-Agent fuer Transitous
 #endif
 #ifndef BUS_FETCH_N
-#define BUS_FETCH_N 25                         // so viele Abfahrten laden (vor dem Richtungsfilter)
+#define BUS_FETCH_N 20                         // Anzahl geladener Abfahrten vor Filterung
 #endif
 #ifndef BUS_VERSPAETUNG_SCHWELLE_MIN
 #define BUS_VERSPAETUNG_SCHWELLE_MIN 1         // ab so vielen Minuten gilt ein Bus als verspaetet (rot)
@@ -40,7 +40,7 @@
 
 struct BusAbfahrt {
     char   linie[8];
-    char   ziel[24];        // Fahrtziel, ohne Umlaute und ohne fuehrendes "Aachen"
+    char   ziel[24];        // Fahrtziel ohne Umlaute und ohne fuehrendes "Aachen"
     time_t planZeit;        // laut Fahrplan
     time_t istZeit;         // laut Echtzeit (= planZeit, falls keine Echtzeitdaten)
     int    verspaetungMin;  // >0 = zu spaet
@@ -52,4 +52,5 @@ extern BusAbfahrt busAbfahrten[BUS_SPEICHER_ROWS];
 extern int  busAnzahl;
 extern bool busGueltig;
 
-void updateBus();   // regelmaessig aufrufen, holt selbst nur alle 60 s neue Daten
+void updateBus();                  // holt intern alle BUS_INTERVALL_S Sekunden neue Daten
+void busAktivSetzen(bool aktiv);   // false = Display aus -> keine Abrufe; true = Display an -> sofort neu laden
