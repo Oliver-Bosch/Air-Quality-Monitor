@@ -1,6 +1,8 @@
 # Air-Quality-Monitor
 
-This is a guide to build your own Air-Quality-Monitor (**AQM**). The AQM measures CO2, relative humidity, temperature and particulate matter. The current readings are displayed on a 4-inch TFT screen. The device is connected to the local network via Wi-Fi to synchronise time.
+The Air Quality Monitor (AQM) is a small DIY project that keeps an eye on the air quality in your room. It uses an ESP32 and several sensors to measure CO₂ levels, particulate matter, temperature and humidity. All readings are displayed in real time on a 4-inch TFT screen, giving you a quick overview of your indoor environment.
+
+Besides monitoring air quality, the device can also provide the local weather forecast and show upcoming bus departures, including delays and cancellations, right on the screen
 
 <p align="center">
   <img src="Images/AQM.png" alt="Image of the AQM" width="66.67%">
@@ -11,8 +13,9 @@ This is a guide to build your own Air-Quality-Monitor (**AQM**). The AQM measure
 - [Parts](#parts)
 - [Assembly](#assembly)
 - [Installation](#installation)
-- [Home Assistant](#home-assistant)
 - [Settings](#settings)
+- [Home Assistant](#home-assistant)
+- [Bus Live Depature](#bus-live-depatures)
 - [Price](#price)
 
 

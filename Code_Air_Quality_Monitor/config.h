@@ -4,8 +4,7 @@
 // Settings
 // =====================
 #define LANGUAGE        "GER"               // "GER" for german or "ENG" for english
-#define LED_ALERTS      true                // CO2 & RH Alert LEDs active
-#define ORIENTATION     3                   // 0: Vertikal, 1: Horizontal
+#define ORIENTATION     3                   // 0: Vertikal, 1: Horizontal, 2: Vertical 180° flipped, 3: Horizontal 180° flipped
 #define UPDATE_TIME     500                 // time in ms between measurements
 #define h_AMSL          179                 // Height above mean sea level of the Sensor (only used for weather prediction with AQM-Outdoor-Add-On)  
 #define OUTDOOR_TIMEOUT_MS 10000            //
@@ -51,9 +50,6 @@
 
 #define pm10_th_alert      20 
 #define pm10_th_critical   50
-
-#define tvoc_th_alert      300
-#define tvoc_th_critical   600
 
 // =====================
 // Graphs (Scaling for min & max)
