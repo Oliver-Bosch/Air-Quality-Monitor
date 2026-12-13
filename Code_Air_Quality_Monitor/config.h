@@ -79,7 +79,7 @@
 // =====================
 
 #define BUS_STOP_ID        "de-AVV-Aachen_de:05334:1089:1:1"
-#define BUS_KONTAKT        "boscholiver249@gmail.com"
+#define BUS_KONTAKT        "your@email"
 
 // =====================
 // Home Assisstant over MQTT
