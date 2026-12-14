@@ -26,8 +26,6 @@
 
 #define TFT_BL_PIN      17                  // Backlight pin of the TFT display
 
-#define SD_CS_PIN       5                   // Pin for writing the SD card
-
 
 // =====================
 // Threshold values

@@ -33,6 +33,10 @@ Besides monitoring air quality, the device can also provide the local weather fo
 
 To assembel the AQM you should first start with testing all the components on a bredboard which are connected as in figure 2. After checking the functinality of all components and printing the body of the case you start by soldering the components to each other as shown before. Start with screwing the TFT display in place (depending on screw length you have to use washers/springs). After that place the SPS30 in the lower corner with the connector facing the dividing wall of the case. Then you can screw in the SHT40 into its respectiv mounting holes. The SCD41 is mounted using a wedge because of the missing mounting holes. At last step mount the VEML7700 with the pins facing inside and then close the lid of the AQM.
 
+<p align="center">
+  <img src="Images/Wiring.svg" alt="Image of the wiring" width="66.67%">
+</p>
+
 # Installation
 
 After wiring up all components you just need to download the Code and flash it to the ESP32 using the Arduino IDE or similar programms. 
@@ -50,7 +54,7 @@ Add the IP adresse of the HA server into the config under MQTT_SERVER and add a 
 # Bus Live Depatures
 
 In the lower right corner you can either choose between some further calculated air indicies or the live depatures including cancelations and delays. In the config file you have to change BUS_STOP_ID to your desired stop. You can change other properties like directions can be changed in the bus.h file.
-When the display is off the AQM does not send any requests to the 
+When the display is off the AQM does not send any requests to the API.
 
 # Price
 

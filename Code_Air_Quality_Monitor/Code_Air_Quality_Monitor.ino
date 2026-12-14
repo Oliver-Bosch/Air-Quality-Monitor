@@ -270,15 +270,6 @@ void loop() {
         // Bus-Abfragen nur, wenn das Display beleuchtet ist
         busAktivSetzen(!istDunkel);
 
-
-        if (istDunkel) {
-
-            digitalWrite(CO2_AL_LED, LOW);
-            digitalWrite(CO2_CR_LED, LOW);
-            digitalWrite(RH_LED, LOW);
-        }
-
-
         // ==================================
         // Uhrzeit / Datum
         // ==================================
@@ -317,19 +308,7 @@ void loop() {
             aktuelleDaten
         );
 
-
-        // ==================================
-        // LEDs
-        // ==================================
-
-        if (!istDunkel) {
-
-            updateLEDs(
-                aktuelleDaten
-            );
-        }
     }
-
 
     delay(10);
 }
