@@ -68,7 +68,7 @@ When the display is off the AQM does not send any requests to the API.
 | SPS30  | 10,45 € |
 | VEML7700 | 1,66 € |
 | ILI9488 4" TFT Display | 13,52 € |
-| **Total** | **49.68 €** |
+| **Total** | **49.83 €** |
 
 \* All parts sourced on Aliexpress Mai 2026
 
